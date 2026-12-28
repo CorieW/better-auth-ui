@@ -74,38 +74,21 @@ export function ProviderButton({
         setIsSubmitting(true)
 
         try {
-            if (other) {
-                const oauth2Params = {
-                    providerId: provider.provider,
-                    callbackURL: getCallbackURL(),
-                    fetchOptions: { throw: true }
-                }
+            const params = {
+                provider: provider.provider as SocialProvider,
+                callbackURL: getCallbackURL(),
+                fetchOptions: { throw: true }
+            }
+            const signIn = other ? genericOAuth?.signIn : social?.signIn
 
-                if (genericOAuth?.signIn) {
-                    await genericOAuth.signIn(oauth2Params)
+            if (signIn) {
+                await signIn(params)
 
-                    setTimeout(() => {
-                        setIsSubmitting(false)
-                    }, 10000)
-                } else {
-                    await authClient.signIn.oauth2(oauth2Params)
-                }
+                setTimeout(() => {
+                    setIsSubmitting(false)
+                }, 10000)
             } else {
-                const socialParams = {
-                    provider: provider.provider as SocialProvider,
-                    callbackURL: getCallbackURL(),
-                    fetchOptions: { throw: true }
-                }
-
-                if (social?.signIn) {
-                    await social.signIn(socialParams)
-
-                    setTimeout(() => {
-                        setIsSubmitting(false)
-                    }, 10000)
-                } else {
-                    await authClient.signIn.social(socialParams)
-                }
+                await authClient.signIn.social(params)
             }
         } catch (error) {
             toast({

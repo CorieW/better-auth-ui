@@ -75,6 +75,10 @@ export function TwoFactorPasswordDialog({
             })
 
             onOpenChange?.(false)
+
+            // Better Auth sets up an authenticator app unless asked otherwise.
+            if (response.method !== "totp") return
+
             setBackupCodes(response.backupCodes)
 
             if (twoFactor?.includes("totp")) {

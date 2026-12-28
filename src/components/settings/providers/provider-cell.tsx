@@ -23,7 +23,6 @@ export interface ProviderCellProps {
     account?: Account | null
     isPending?: boolean
     localization?: Partial<AuthLocalization>
-    other?: boolean
     provider: Provider
     refetch?: Refetch
 }
@@ -33,7 +32,6 @@ export function ProviderCell({
     classNames,
     account,
     localization,
-    other,
     provider,
     refetch
 }: ProviderCellProps) {
@@ -57,19 +55,11 @@ export function ProviderCell({
         const callbackURL = `${baseURL}${basePath}/${viewPaths.CALLBACK}?redirectTo=${encodeURIComponent(window.location.pathname)}`
 
         try {
-            if (other) {
-                await authClient.oauth2.link({
-                    providerId: provider.provider as SocialProvider,
-                    callbackURL,
-                    fetchOptions: { throw: true }
-                })
-            } else {
-                await authClient.linkSocial({
-                    provider: provider.provider as SocialProvider,
-                    callbackURL,
-                    fetchOptions: { throw: true }
-                })
-            }
+            await authClient.linkSocial({
+                provider: provider.provider as SocialProvider,
+                callbackURL,
+                fetchOptions: { throw: true }
+            })
         } catch (error) {
             toast({
                 variant: "error",
@@ -85,13 +75,13 @@ export function ProviderCell({
     }
 
     const handleUnlink = async () => {
+        if (!account) return
+
         setIsLoading(true)
 
         try {
-            await unlinkAccount({
-                accountId: account?.accountId,
-                providerId: provider.provider
-            })
+            // Better Auth 1.7 expects its own ID here, not the provider's.
+            await unlinkAccount({ accountId: account.id })
 
             await refetch?.()
         } catch (error) {
@@ -177,7 +167,7 @@ function ConnectedProviderContent({
     } = useContext(AuthUIContext)
 
     const { data: accountInfo, isPending } = useAccountInfo({
-        query: { accountId: account.accountId }
+        query: { accountId: account.id }
     })
 
     const email = accountInfo?.user.email
