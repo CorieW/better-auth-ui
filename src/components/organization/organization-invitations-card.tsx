@@ -1,3 +1,4 @@
+/** Keeps invitation requests distinct from a resolved empty invitation list. */
 "use client"
 
 import type { Organization } from "better-auth/plugins/organization"
@@ -7,6 +8,7 @@ import { AuthUIContext } from "../../lib/auth-ui-provider"
 import { cn } from "../../lib/utils"
 import type { SettingsCardProps } from "../settings/shared/settings-card"
 import { SettingsCard } from "../settings/shared/settings-card"
+import { SettingsCellSkeleton } from "../settings/skeletons/settings-cell-skeleton"
 import { CardContent } from "../ui/card"
 import { InvitationCell } from "./invitation-cell"
 
@@ -35,7 +37,16 @@ export function OrganizationInvitationsCard({
 
     const slug = slugProp || organizationOptions?.slug
 
-    const { data: organization } = useCurrentOrganization({ slug })
+    const { data: organization, isPending } = useCurrentOrganization({ slug })
+
+    if (isPending)
+        return (
+            <OrganizationInvitationsLoadingCard
+                className={className}
+                classNames={classNames}
+                localization={localization}
+            />
+        )
 
     if (!organization) return null
 
@@ -45,6 +56,7 @@ export function OrganizationInvitationsCard({
             classNames={classNames}
             localization={localization}
             organization={organization}
+            emptyState={emptyState}
             {...props}
         />
     )
@@ -68,9 +80,18 @@ function OrganizationInvitationsContent({
         [contextLocalization, localizationProp]
     )
 
-    const { data: invitations } = useListInvitations({
+    const { data: invitations, isPending } = useListInvitations({
         query: { organizationId: organization.id }
     })
+
+    if (isPending)
+        return (
+            <OrganizationInvitationsLoadingCard
+                className={className}
+                classNames={classNames}
+                localization={localization}
+            />
+        )
 
     const pendingInvitations = invitations?.filter(
         (invitation) => invitation.status === "pending"
@@ -97,5 +118,36 @@ function OrganizationInvitationsContent({
                 ))}
             </CardContent>
         </SettingsCard>
+    )
+}
+
+/** Reserves the invitation card until its organization and list requests settle. */
+function OrganizationInvitationsLoadingCard({
+    className,
+    classNames,
+    localization
+}: SettingsCardProps) {
+    return (
+        <div
+            role="status"
+            aria-busy="true"
+            aria-label={localization?.PENDING_INVITATIONS}
+        >
+            <div aria-hidden="true">
+                <SettingsCard
+                    className={className}
+                    classNames={classNames}
+                    title={localization?.PENDING_INVITATIONS}
+                    description={localization?.PENDING_INVITATIONS_DESCRIPTION}
+                    isPending
+                >
+                    <CardContent
+                        className={cn("grid gap-4", classNames?.content)}
+                    >
+                        <SettingsCellSkeleton classNames={classNames} />
+                    </CardContent>
+                </SettingsCard>
+            </div>
+        </div>
     )
 }

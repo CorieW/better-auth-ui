@@ -48,6 +48,9 @@ export function ProvidersCard({
         refetch = result.refetch
     }
 
+    const isConnected = (providerId: string) =>
+        accounts?.some((account) => account.providerId === providerId)
+
     return (
         <SettingsCard
             className={className}
@@ -81,12 +84,11 @@ export function ProvidersCard({
 
                             return (
                                 <ProviderCell
-                                    key={account.providerId}
+                                    key={account.id}
                                     classNames={classNames}
                                     account={account}
                                     provider={provider}
                                     refetch={refetch}
-                                    other={!socialProvider}
                                 />
                             )
                         })}
@@ -97,7 +99,8 @@ export function ProvidersCard({
                                     socialProvider.provider === provider
                             )
 
-                            if (!socialProvider) return null
+                            if (!socialProvider || isConnected(provider))
+                                return null
 
                             return (
                                 <ProviderCell
@@ -109,19 +112,18 @@ export function ProvidersCard({
                             )
                         })}
 
-                        {genericOAuth?.providers?.map((provider) => (
-                            <ProviderCell
-                                key={provider.provider}
-                                classNames={classNames}
-                                account={accounts?.find(
-                                    (acc) =>
-                                        acc.providerId === provider.provider
-                                )}
-                                provider={provider}
-                                refetch={refetch}
-                                other
-                            />
-                        ))}
+                        {genericOAuth?.providers?.map((provider) => {
+                            if (isConnected(provider.provider)) return null
+
+                            return (
+                                <ProviderCell
+                                    key={provider.provider}
+                                    classNames={classNames}
+                                    provider={provider}
+                                    refetch={refetch}
+                                />
+                            )
+                        })}
                     </>
                 )}
             </CardContent>
